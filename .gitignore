@@ -1,0 +1,40 @@
+# .NET / Visual Studio / Rider / VS Code
+bin/
+obj/
+out/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.idea/
+*.DotSettings.user
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Build & Test Results
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+coverage/
+*.trx
+*.coverage
+*.coveragexml
+
+# Secrets & Environment Files (NEVER commit secrets)
+.env
+.env.*
+!.env.example
+secrets.json
+appsettings.Local.json
+*.pfx
+*.key
+*.pem
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log
+logs/
