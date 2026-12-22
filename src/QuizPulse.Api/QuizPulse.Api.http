@@ -1,0 +1,6 @@
+@QuizPulse.Api_HostAddress = http://localhost:5094
+
+GET {{QuizPulse.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
