@@ -1,0 +1,168 @@
+<svg viewBox="0 0 900 326" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="900" height="326" fill="#fcfdfe"/>
+  <defs>
+    <filter id="shadow" x="-3%" y="-3%" width="106%" height="108%">
+      <feDropShadow dx="0" dy="1.2" stdDeviation="1.4" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <!-- CONNECTOR LINES (ZERO CROSSINGS) -->
+  <g stroke="#475569" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="285" y1="64" x2="210" y2="64"/>
+    <path d="M220,64 L210,59 M220,64 L210,69 M277,59 L277,69"/>
+
+    <line x1="605" y1="64" x2="480" y2="64"/>
+    <path d="M490,64 L480,59 M490,64 L480,69 M597,59 L597,69"/>
+
+    <line x1="108" y1="136" x2="108" y2="174"/>
+    <path d="M108,165 L103,174 M108,165 L113,174 M103,142 L113,142"/>
+
+    <line x1="315" y1="126" x2="315" y2="174"/>
+    <path d="M315,135 L310,126 M315,135 L320,126 M315,165 L310,174 M315,165 L320,174"/>
+
+    <line x1="448" y1="126" x2="448" y2="174"/>
+    <path d="M448,165 L443,174 M448,165 L453,174 M443,132 L453,132"/>
+
+    <polyline points="642,116 642,148 545,148 545,174"/>
+    <path d="M545,165 L540,174 M545,165 L550,174 M637,122 L647,122"/>
+
+    <line x1="752" y1="116" x2="752" y2="174"/>
+    <path d="M752,165 L747,174 M752,165 L757,174 M747,122 L757,122"/>
+
+    <line x1="600" y1="230" x2="675" y2="230"/>
+    <path d="M665,230 L675,225 M665,230 L675,235 M608,225 L608,235"/>
+
+    <polyline points="778,284 778,314 108,314 108,296"/>
+    <path d="M108,305 L103,296 M108,305 L113,296 M773,290 L783,290"/>
+  </g>
+
+  <!-- RELATIONSHIP LABELS -->
+  <g font-size="9.2" font-weight="600" fill="#0d7377" text-anchor="middle">
+    <rect x="218" y="47" width="59" height="13" rx="2" fill="#fcfdfe"/>
+    <text x="247" y="57">1:N contains</text>
+
+    <rect x="513" y="47" width="58" height="13" rx="2" fill="#fcfdfe"/>
+    <text x="542" y="57">1:N creates</text>
+
+    <rect x="65" y="148" width="86" height="13" rx="2" fill="#fcfdfe"/>
+    <text x="108" y="158">1:N answered_by</text>
+
+    <rect x="278" y="143" width="74" height="13" rx="2" fill="#fcfdfe"/>
+    <text x="315" y="153">M:N QuizTag</text>
+
+    <rect x="415" y="143" width="66" height="13" rx="2" fill="#fcfdfe"/>
+    <text x="448" y="153">1:N runs_in</text>
+
+    <rect x="565" y="135" width="54" height="13" rx="2" fill="#fcfdfe"/>
+    <text x="592" y="145">1:N hosts</text>
+
+    <rect x="725" y="140" width="54" height="13" rx="2" fill="#fcfdfe"/>
+    <text x="752" y="150">1:N joins</text>
+
+    <rect x="615" y="213" width="44" height="13" rx="2" fill="#fcfdfe"/>
+    <text x="637" y="223">1:N has</text>
+
+    <rect x="398" y="303" width="76" height="13" rx="2" fill="#fcfdfe"/>
+    <text x="436" y="313">1:N submits</text>
+  </g>
+
+  <!-- Question -->
+  <g transform="translate(10, 8)" filter="url(#shadow)">
+    <rect width="200" height="128" rx="5" fill="#ffffff" stroke="#0d7377" stroke-width="1.2"/>
+    <path d="M0,5 a5,5 0 0 1 5,-5 h190 a5,5 0 0 1 5,5 v18 h-200 z" fill="#0d7377"/>
+    <text x="100" y="15.5" fill="#ffffff" font-size="10.5" font-weight="700" text-anchor="middle">Question</text>
+    <g font-size="9.2" fill="#1e293b">
+      <text x="8" y="36"><tspan font-weight="700" fill="#0d7377">PK</tspan> Id <tspan fill="#64748b">(uuid)</tspan></text>
+      <text x="8" y="50"><tspan font-weight="700" fill="#b45309">FK</tspan> QuizId <tspan fill="#64748b">(uuid)</tspan></text>
+      <text x="8" y="64">Text <tspan fill="#64748b">(string)</tspan></text>
+      <text x="8" y="78">OptionsJson <tspan fill="#64748b">(jsonb)</tspan></text>
+      <text x="8" y="92">CorrectOptionIndex <tspan fill="#64748b">(int)</tspan></text>
+      <text x="8" y="106">TimeLimitSeconds <tspan fill="#64748b">(int)</tspan></text>
+      <text x="8" y="120">BasePoints / OrderIndex <tspan fill="#64748b">(int)</tspan></text>
+    </g>
+  </g>
+
+  <!-- Quiz -->
+  <g transform="translate(285, 8)" filter="url(#shadow)">
+    <rect width="195" height="118" rx="5" fill="#ffffff" stroke="#0d7377" stroke-width="1.2"/>
+    <path d="M0,5 a5,5 0 0 1 5,-5 h185 a5,5 0 0 1 5,5 v18 h-195 z" fill="#0d7377"/>
+    <text x="97.5" y="15.5" fill="#ffffff" font-size="10.5" font-weight="700" text-anchor="middle">Quiz</text>
+    <g font-size="9.2" fill="#1e293b">
+      <text x="8" y="36"><tspan font-weight="700" fill="#0d7377">PK</tspan> Id <tspan fill="#64748b">(uuid)</tspan></text>
+      <text x="8" y="50"><tspan font-weight="700" fill="#b45309">FK</tspan> CreatorId <tspan fill="#64748b">(uuid)</tspan></text>
+      <text x="8" y="64">Title / Description <tspan fill="#64748b">(string)</tspan></text>
+      <text x="8" y="78">Difficulty <tspan fill="#64748b">(enum)</tspan></text>
+      <text x="8" y="92">IsPublished <tspan fill="#64748b">(bool)</tspan></text>
+      <text x="8" y="106">CreatedAt <tspan fill="#64748b">(datetime)</tspan></text>
+    </g>
+  </g>
+
+  <!-- User -->
+  <g transform="translate(605, 8)" filter="url(#shadow)">
+    <rect width="205" height="108" rx="5" fill="#ffffff" stroke="#0d7377" stroke-width="1.2"/>
+    <path d="M0,5 a5,5 0 0 1 5,-5 h195 a5,5 0 0 1 5,5 v18 h-205 z" fill="#0d7377"/>
+    <text x="102.5" y="15.5" fill="#ffffff" font-size="10.5" font-weight="700" text-anchor="middle">User</text>
+    <g font-size="9.2" fill="#1e293b">
+      <text x="8" y="36"><tspan font-weight="700" fill="#0d7377">PK</tspan> Id <tspan fill="#64748b">(uuid)</tspan></text>
+      <text x="8" y="50"><tspan font-weight="700" fill="#7e22ce">UK</tspan> Username / Email <tspan fill="#64748b">(string)</tspan></text>
+      <text x="8" y="64">PasswordHash <tspan fill="#64748b">(string)</tspan></text>
+      <text x="8" y="78">Role <tspan fill="#64748b">(Admin|Creator|Player)</tspan></text>
+      <text x="8" y="92">CreatedAt <tspan fill="#64748b">(datetime)</tspan></text>
+    </g>
+  </g>
+
+  <!-- PlayerAnswer -->
+  <g transform="translate(10, 174)" filter="url(#shadow)">
+    <rect width="200" height="122" rx="5" fill="#ffffff" stroke="#0d7377" stroke-width="1.2"/>
+    <path d="M0,5 a5,5 0 0 1 5,-5 h190 a5,5 0 0 1 5,5 v18 h-200 z" fill="#1e3a5f"/>
+    <text x="100" y="15.5" fill="#ffffff" font-size="10.5" font-weight="700" text-anchor="middle">PlayerAnswer</text>
+    <g font-size="9.2" fill="#1e293b">
+      <text x="8" y="36"><tspan font-weight="700" fill="#0d7377">PK</tspan> Id <tspan fill="#64748b">(uuid)</tspan></text>
+      <text x="8" y="50"><tspan font-weight="700" fill="#b45309">FK</tspan> ParticipantId <tspan fill="#7e22ce">(UK1)</tspan></text>
+      <text x="8" y="64"><tspan font-weight="700" fill="#b45309">FK</tspan> QuestionId <tspan fill="#7e22ce">(UK1)</tspan></text>
+      <text x="8" y="78">SelectedOptionIndex <tspan fill="#64748b">(int)</tspan></text>
+      <text x="8" y="92">IsCorrect <tspan fill="#64748b">(bool)</tspan></text>
+      <text x="8" y="106">ResponseTimeMs / Points <tspan fill="#64748b">(int)</tspan></text>
+    </g>
+  </g>
+
+  <!-- Tag -->
+  <g transform="translate(245, 174)" filter="url(#shadow)">
+    <rect width="132" height="60" rx="5" fill="#ffffff" stroke="#0d7377" stroke-width="1.2"/>
+    <path d="M0,5 a5,5 0 0 1 5,-5 h122 a5,5 0 0 1 5,5 v18 h-132 z" fill="#0d7377"/>
+    <text x="66" y="15.5" fill="#ffffff" font-size="10.5" font-weight="700" text-anchor="middle">Tag</text>
+    <g font-size="9.2" fill="#1e293b">
+      <text x="8" y="36"><tspan font-weight="700" fill="#0d7377">PK</tspan> Id <tspan fill="#64748b">(int)</tspan></text>
+      <text x="8" y="51"><tspan font-weight="700" fill="#7e22ce">UK</tspan> Name <tspan fill="#64748b">(string)</tspan></text>
+    </g>
+  </g>
+
+  <!-- GameSession -->
+  <g transform="translate(405, 174)" filter="url(#shadow)">
+    <rect width="195" height="122" rx="5" fill="#ffffff" stroke="#0d7377" stroke-width="1.2"/>
+    <path d="M0,5 a5,5 0 0 1 5,-5 h185 a5,5 0 0 1 5,5 v18 h-195 z" fill="#1e3a5f"/>
+    <text x="97.5" y="15.5" fill="#ffffff" font-size="10.5" font-weight="700" text-anchor="middle">GameSession</text>
+    <g font-size="9.2" fill="#1e293b">
+      <text x="8" y="36"><tspan font-weight="700" fill="#0d7377">PK</tspan> Id <tspan fill="#64748b">(uuid)</tspan></text>
+      <text x="8" y="50"><tspan font-weight="700" fill="#b45309">FK</tspan> QuizId / HostId <tspan fill="#64748b">(uuid)</tspan></text>
+      <text x="8" y="64"><tspan font-weight="700" fill="#7e22ce">UK</tspan> JoinCode <tspan fill="#64748b">(string)</tspan></text>
+      <text x="8" y="78">Status <tspan fill="#64748b">(Waiting|Active|Done)</tspan></text>
+      <text x="8" y="92">CurrentQuestionIdx <tspan fill="#64748b">(int)</tspan></text>
+      <text x="8" y="106">StartedAt / EndedAt / RowVer</text>
+    </g>
+  </g>
+
+  <!-- SessionParticipant -->
+  <g transform="translate(675, 174)" filter="url(#shadow)">
+    <rect width="212" height="110" rx="5" fill="#ffffff" stroke="#0d7377" stroke-width="1.2"/>
+    <path d="M0,5 a5,5 0 0 1 5,-5 h202 a5,5 0 0 1 5,5 v18 h-212 z" fill="#1e3a5f"/>
+    <text x="106" y="15.5" fill="#ffffff" font-size="10.5" font-weight="700" text-anchor="middle">SessionParticipant</text>
+    <g font-size="9.2" fill="#1e293b">
+      <text x="8" y="36"><tspan font-weight="700" fill="#0d7377">PK</tspan> Id <tspan fill="#64748b">(uuid)</tspan></text>
+      <text x="8" y="50"><tspan font-weight="700" fill="#b45309">FK</tspan> SessionId <tspan fill="#7e22ce">(UK1)</tspan></text>
+      <text x="8" y="64"><tspan font-weight="700" fill="#b45309">FK</tspan> UserId <tspan fill="#7e22ce">(UK1)</tspan></text>
+      <text x="8" y="78">TotalScore / CorrectCount <tspan fill="#64748b">(int)</tspan></text>
+      <text x="8" y="92">JoinedAt <tspan fill="#64748b">(datetime)</tspan></text>
+    </g>
+  </g>
+</svg>
