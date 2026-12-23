@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using QuizPulse.Api.Data;
 using QuizPulse.Api.Middleware;
 using QuizPulse.Api.OpenApi;
 using QuizPulse.Api.Options;
@@ -34,6 +36,12 @@ builder.Services
     .AddOptions<DatabaseOptions>()
     .BindConfiguration(DatabaseOptions.SectionName)
     .ValidateDataAnnotations();
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+{
+    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+    options.UseNpgsql(connectionString);
+});
 
 builder.Services
     .AddOptions<CorsOptions>()
