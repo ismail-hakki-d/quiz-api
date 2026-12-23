@@ -1,5 +1,7 @@
 using QuizPulse.Api.Middleware;
+using QuizPulse.Api.OpenApi;
 using QuizPulse.Api.Options;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -67,7 +69,11 @@ builder.Services.AddProblemDetails(options =>
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi("v1", options =>
+{
+    options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+    options.AddOperationTransformer<BearerSecuritySchemeTransformer>();
+});
 
 var app = builder.Build();
 
@@ -76,6 +82,18 @@ app.UseExceptionHandler();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapScalarApiReference(options =>
+    {
+        options
+            .WithTitle("QuizPulse API Reference")
+            .WithTheme(ScalarTheme.BluePlanet)
+            .WithDefaultHttpClient(ScalarTarget.CSharp, ScalarClient.HttpClient)
+            .AddPreferredSecuritySchemes([BearerSecuritySchemeTransformer.SchemeName])
+            .AddHttpAuthentication(BearerSecuritySchemeTransformer.SchemeName, bearer =>
+            {
+                bearer.Token = string.Empty;
+            });
+    });
 }
 else
 {

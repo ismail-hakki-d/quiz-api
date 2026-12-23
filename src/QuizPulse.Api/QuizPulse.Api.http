@@ -1,5 +1,9 @@
-@QuizPulse.Api_HostAddress = http://localhost:5220
+@QuizPulse.Api_HostAddress = http://localhost:5094
 
 ### OpenAPI Document (Development)
 GET {{QuizPulse.Api_HostAddress}}/openapi/v1.json
 Accept: application/json
+
+### Scalar API Reference UI (Development)
+GET {{QuizPulse.Api_HostAddress}}/scalar/v1
+Accept: text/html
