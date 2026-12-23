@@ -1,0 +1,35 @@
+name: QuizPulse CI
+
+on:
+  pull_request:
+    branches: [ develop, main ]
+  push:
+    branches: [ develop, main ]
+
+jobs:
+  build-and-test:
+    name: Build & Test (.NET 10)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore QuizPulse.sln
+
+      - name: Build solution (Release)
+        run: dotnet build QuizPulse.sln --configuration Release --no-restore
+
+      - name: Run unit & integration tests (if present)
+        run: |
+          if [ -d "tests" ] && find tests -name "*.csproj" | grep -q .; then
+            dotnet test QuizPulse.sln --configuration Release --no-build --verbosity normal
+          else
+            echo "No test projects found yet; skipping dotnet test."
+          fi
