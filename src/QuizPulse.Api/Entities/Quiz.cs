@@ -25,4 +25,6 @@ public class Quiz
     public ICollection<Question> Questions { get; set; } = new List<Question>();
 
     public ICollection<QuizTag> QuizTags { get; set; } = new List<QuizTag>();
+
+    public ICollection<GameSession> GameSessions { get; set; } = new List<GameSession>();
 }

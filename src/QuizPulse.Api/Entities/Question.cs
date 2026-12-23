@@ -19,4 +19,6 @@ public class Question
     public int OrderIndex { get; set; }
 
     public Quiz Quiz { get; set; } = null!;
+
+    public ICollection<PlayerAnswer> PlayerAnswers { get; set; } = new List<PlayerAnswer>();
 }

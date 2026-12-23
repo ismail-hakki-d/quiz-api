@@ -17,4 +17,8 @@ public class User
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     public ICollection<Quiz> CreatedQuizzes { get; set; } = new List<Quiz>();
+
+    public ICollection<GameSession> HostedSessions { get; set; } = new List<GameSession>();
+
+    public ICollection<SessionParticipant> SessionParticipations { get; set; } = new List<SessionParticipant>();
 }
