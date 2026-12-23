@@ -1,6 +1,5 @@
-@QuizPulse.Api_HostAddress = http://localhost:5094
+@QuizPulse.Api_HostAddress = http://localhost:5220
 
-GET {{QuizPulse.Api_HostAddress}}/weatherforecast/
+### OpenAPI Document (Development)
+GET {{QuizPulse.Api_HostAddress}}/openapi/v1.json
 Accept: application/json
-
-###
