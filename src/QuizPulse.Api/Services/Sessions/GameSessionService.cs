@@ -132,6 +132,124 @@ public sealed class GameSessionService(
         return MapLoadedSession(session);
     }
 
+    public async Task<SessionParticipantResponse> JoinSessionAsync(
+        Guid userId,
+        JoinSessionRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var normalizedCode = GameSessionMapper.NormalizeJoinCode(request.JoinCode);
+
+        var user = await dbContext.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken)
+            ?? throw new NotFoundException($"User '{userId}' was not found.");
+
+        var session = await dbContext.GameSessions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.JoinCode == normalizedCode, cancellationToken)
+            ?? throw new NotFoundException($"Game session with join code '{normalizedCode}' was not found.");
+
+        if (session.Status != SessionStatus.Waiting)
+        {
+            logger.LogWarning(
+                "Rejected join attempt by user {UserId} for session {SessionId} ({JoinCode}) because status is {Status}.",
+                userId,
+                session.Id,
+                normalizedCode,
+                session.Status);
+
+            throw new ConflictException(
+                $"Cannot join session '{normalizedCode}' because it is already {session.Status}.");
+        }
+
+        var alreadyJoined = await dbContext.SessionParticipants
+            .AsNoTracking()
+            .AnyAsync(p => p.SessionId == session.Id && p.UserId == userId, cancellationToken);
+
+        if (alreadyJoined)
+        {
+            logger.LogWarning(
+                "Rejected duplicate join attempt by user {UserId} for session {SessionId} ({JoinCode}).",
+                userId,
+                session.Id,
+                normalizedCode);
+
+            throw new ConflictException(
+                $"User '{user.Username}' has already joined session '{normalizedCode}'.");
+        }
+
+        var participant = new SessionParticipant
+        {
+            SessionId = session.Id,
+            UserId = user.Id,
+            TotalScore = 0,
+            CorrectCount = 0,
+            JoinedAt = DateTimeOffset.UtcNow
+        };
+
+        dbContext.SessionParticipants.Add(participant);
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex, "SessionId_UserId"))
+        {
+            dbContext.Entry(participant).State = EntityState.Detached;
+
+            logger.LogWarning(
+                "Concurrent duplicate join rejected for user {UserId} on session {SessionId} ({JoinCode}).",
+                userId,
+                session.Id,
+                normalizedCode);
+
+            throw new ConflictException(
+                $"User '{user.Username}' has already joined session '{normalizedCode}'.");
+        }
+
+        logger.LogInformation(
+            "User {UserId} joined session {SessionId} ({JoinCode}) as participant {ParticipantId}.",
+            user.Id,
+            session.Id,
+            normalizedCode,
+            participant.Id);
+
+        // Build response directly from already-loaded user fields instead of attaching a detached User entity.
+        return new SessionParticipantResponse(
+            Id: participant.Id,
+            UserId: user.Id,
+            Username: user.Username,
+            TotalScore: participant.TotalScore,
+            CorrectCount: participant.CorrectCount,
+            JoinedAt: participant.JoinedAt);
+    }
+
+    public async Task<IReadOnlyList<SessionParticipantResponse>> GetParticipantsAsync(
+        Guid sessionId,
+        CancellationToken cancellationToken = default)
+    {
+        var sessionExists = await dbContext.GameSessions
+            .AsNoTracking()
+            .AnyAsync(s => s.Id == sessionId, cancellationToken);
+
+        if (!sessionExists)
+        {
+            throw new NotFoundException($"Game session '{sessionId}' was not found.");
+        }
+
+        var participants = await dbContext.SessionParticipants
+            .AsNoTracking()
+            .Include(p => p.User)
+            .Where(p => p.SessionId == sessionId)
+            .OrderByDescending(p => p.TotalScore)
+            .ThenBy(p => p.JoinedAt)
+            .ToArrayAsync(cancellationToken);
+
+        return participants
+            .Select(GameSessionMapper.ToParticipantResponse)
+            .ToArray();
+    }
+
     private IQueryable<GameSession> BuildSessionReadQuery() =>
         dbContext.GameSessions
             .AsNoTracking()
