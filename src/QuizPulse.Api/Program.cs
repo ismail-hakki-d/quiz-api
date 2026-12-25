@@ -1,3 +1,7 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using QuizPulse.Api.Data;
+using QuizPulse.Api.Entities;
 using QuizPulse.Api.Middleware;
 using QuizPulse.Api.OpenApi;
 using QuizPulse.Api.Options;
@@ -34,6 +38,19 @@ builder.Services
     .AddOptions<DatabaseOptions>()
     .BindConfiguration(DatabaseOptions.SectionName)
     .ValidateDataAnnotations();
+
+builder.Services
+    .AddOptions<SeedOptions>()
+    .BindConfiguration(SeedOptions.SectionName);
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+{
+    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+    options.UseNpgsql(connectionString);
+});
+
+builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddScoped<DbSeeder>();
 
 builder.Services
     .AddOptions<CorsOptions>()
@@ -76,6 +93,20 @@ builder.Services.AddOpenApi("v1", options =>
 });
 
 var app = builder.Build();
+
+var seedOnStartup = app.Configuration.GetValue<bool>($"{SeedOptions.SectionName}:{nameof(SeedOptions.Enabled)}");
+var runSeedCommand = args.Contains("--seed", StringComparer.OrdinalIgnoreCase);
+if (seedOnStartup || runSeedCommand)
+{
+    using var scope = app.Services.CreateScope();
+    var seeder = scope.ServiceProvider.GetRequiredService<DbSeeder>();
+    await seeder.SeedAsync();
+
+    if (runSeedCommand)
+    {
+        return;
+    }
+}
 
 app.UseExceptionHandler();
 
