@@ -6,6 +6,7 @@ using QuizPulse.Api.Entities;
 using QuizPulse.Api.Middleware;
 using QuizPulse.Api.OpenApi;
 using QuizPulse.Api.Options;
+using QuizPulse.Api.Services.Auth;
 using QuizPulse.Api.Validators.Auth;
 using Scalar.AspNetCore;
 
@@ -51,7 +52,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString);
 });
 
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<DbSeeder>();
 
 builder.Services
