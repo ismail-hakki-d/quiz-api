@@ -25,4 +25,10 @@ public interface IGameSessionService
     Task<IReadOnlyList<SessionParticipantResponse>> GetParticipantsAsync(
         Guid sessionId,
         CancellationToken cancellationToken = default);
+
+    Task<GameSessionResponse> UpdateSessionStatusAsync(
+        Guid sessionId,
+        Guid actorId,
+        UpdateSessionStatusRequest request,
+        CancellationToken cancellationToken = default);
 }

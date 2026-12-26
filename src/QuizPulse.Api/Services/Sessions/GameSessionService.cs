@@ -250,6 +250,78 @@ public sealed class GameSessionService(
             .ToArray();
     }
 
+    public async Task<GameSessionResponse> UpdateSessionStatusAsync(
+        Guid sessionId,
+        Guid actorId,
+        UpdateSessionStatusRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var actor = await dbContext.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Id == actorId, cancellationToken)
+            ?? throw new NotFoundException($"User '{actorId}' was not found.");
+
+        var session = await dbContext.GameSessions
+            .AsSplitQuery()
+            .Include(s => s.Host)
+            .Include(s => s.Quiz)
+                .ThenInclude(q => q.Questions)
+            .Include(s => s.Participants)
+                .ThenInclude(p => p.User)
+            .FirstOrDefaultAsync(s => s.Id == sessionId, cancellationToken)
+            ?? throw new NotFoundException($"Game session '{sessionId}' was not found.");
+
+        if (session.HostId != actor.Id && actor.Role != UserRole.Admin)
+        {
+            logger.LogWarning(
+                "Rejected status update for session {SessionId} by unauthorized user {ActorId}.",
+                sessionId,
+                actorId);
+
+            throw new ForbiddenException("Only the session host or an Admin can update session status.");
+        }
+
+        var orderedQuestions = session.Quiz.Questions
+            .OrderBy(q => q.OrderIndex)
+            .ToArray();
+
+        var previousStatus = session.Status;
+        var previousQuestionIdx = session.CurrentQuestionIdx;
+
+        var transition = SessionStateMachine.ApplyTransition(
+            currentStatus: session.Status,
+            currentQuestionIdx: session.CurrentQuestionIdx,
+            totalQuestions: orderedQuestions.Length,
+            currentStartedAt: session.StartedAt,
+            currentEndedAt: session.EndedAt,
+            targetStatus: request.Status,
+            advanceToNextQuestion: request.AdvanceToNextQuestion,
+            utcNow: DateTimeOffset.UtcNow);
+
+        session.Status = transition.Status;
+        session.CurrentQuestionIdx = transition.CurrentQuestionIdx;
+        session.StartedAt = transition.StartedAt;
+        session.EndedAt = transition.EndedAt;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation(
+            "Updated session {SessionId} state from {PreviousStatus} (Q{PreviousIdx}) to {NewStatus} (Q{NewIdx}) by {ActorId}.",
+            session.Id,
+            previousStatus,
+            previousQuestionIdx,
+            session.Status,
+            session.CurrentQuestionIdx,
+            actor.Id);
+
+        return GameSessionMapper.ToResponse(
+            session,
+            session.Quiz.Title,
+            session.Host.Username,
+            orderedQuestions,
+            session.Participants.ToArray());
+    }
+
     private IQueryable<GameSession> BuildSessionReadQuery() =>
         dbContext.GameSessions
             .AsNoTracking()
