@@ -281,6 +281,19 @@ public sealed class GameSessionService(
             throw new ForbiddenException("Only the session host or an Admin can update session status.");
         }
 
+        if (request.ExpectedRowVersion.HasValue && request.ExpectedRowVersion.Value != session.RowVersion)
+        {
+            logger.LogWarning(
+                "Optimistic concurrency mismatch for session {SessionId} by user {ActorId}: expected {ExpectedRowVersion}, actual {ActualRowVersion}.",
+                sessionId,
+                actorId,
+                request.ExpectedRowVersion.Value,
+                session.RowVersion);
+
+            throw new ConflictException(
+                $"Session '{sessionId}' was modified by another request (expected row version {request.ExpectedRowVersion.Value}, current {session.RowVersion}). Refresh and retry.");
+        }
+
         var orderedQuestions = session.Quiz.Questions
             .OrderBy(q => q.OrderIndex)
             .ToArray();
@@ -298,12 +311,35 @@ public sealed class GameSessionService(
             advanceToNextQuestion: request.AdvanceToNextQuestion,
             utcNow: DateTimeOffset.UtcNow);
 
+        // Pin the PostgreSQL xmin concurrency token so SaveChangesAsync rejects concurrent updates at the database layer.
+        if (request.ExpectedRowVersion.HasValue)
+        {
+            dbContext.Entry(session).Property(s => s.RowVersion).OriginalValue = request.ExpectedRowVersion.Value;
+        }
+
         session.Status = transition.Status;
         session.CurrentQuestionIdx = transition.CurrentQuestionIdx;
         session.StartedAt = transition.StartedAt;
         session.EndedAt = transition.EndedAt;
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            dbContext.Entry(session).State = EntityState.Detached;
+
+            logger.LogWarning(
+                ex,
+                "Concurrent update conflict on session {SessionId} by user {ActorId} (expected row version {ExpectedRowVersion}).",
+                sessionId,
+                actorId,
+                request.ExpectedRowVersion);
+
+            throw new ConflictException(
+                $"Session '{sessionId}' was updated concurrently by another request. Refresh the session state and retry.");
+        }
 
         logger.LogInformation(
             "Updated session {SessionId} state from {PreviousStatus} (Q{PreviousIdx}) to {NewStatus} (Q{NewIdx}) by {ActorId}.",
