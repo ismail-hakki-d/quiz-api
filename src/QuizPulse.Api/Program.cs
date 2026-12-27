@@ -1,14 +1,17 @@
-using FluentValidation;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using QuizPulse.Api.Authorization;
 using QuizPulse.Api.Data;
 using QuizPulse.Api.Entities;
+using QuizPulse.Api.Entities.Enums;
 using QuizPulse.Api.Extensions;
 using QuizPulse.Api.Middleware;
 using QuizPulse.Api.OpenApi;
 using QuizPulse.Api.Options;
 using QuizPulse.Api.Services.Auth;
-using QuizPulse.Api.Validators.Auth;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -58,6 +61,25 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<DbSeeder>();
+builder.Services.AddSingleton<IConfigureOptions<JwtBearerOptions>, ConfigureJwtBearerOptions>();
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer();
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(AuthorizationPolicies.AdminOnly, policy =>
+        policy.RequireAuthenticatedUser()
+              .RequireRole(nameof(UserRole.Admin)))
+    .AddPolicy(AuthorizationPolicies.CreatorOrAdmin, policy =>
+        policy.RequireAuthenticatedUser()
+              .RequireRole(nameof(UserRole.Creator), nameof(UserRole.Admin)))
+    .AddPolicy(AuthorizationPolicies.AdminOrOwner, policy =>
+        policy.RequireAuthenticatedUser()
+              .AddRequirements(new OwnerOrAdminRequirement()));
+
+builder.Services.AddSingleton<IAuthorizationHandler, AdminOrOwnerAuthorizationHandler>();
+
+// Also scans and registers all FluentValidation validators in the QuizPulse.Api assembly.
 builder.Services.AddGameSessionServices();
 
 builder.Services
@@ -92,8 +114,6 @@ builder.Services.AddProblemDetails(options =>
 });
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-
-builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi("v1", options =>
@@ -143,6 +163,8 @@ else
 
 app.UseHttpsRedirection();
 app.UseCors(CorsOptions.PolicyName);
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 
