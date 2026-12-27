@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using QuizPulse.Api.Data;
 using QuizPulse.Api.Entities;
+using QuizPulse.Api.Extensions;
 using QuizPulse.Api.Middleware;
 using QuizPulse.Api.OpenApi;
 using QuizPulse.Api.Options;
@@ -51,6 +52,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<DbSeeder>();
+builder.Services.AddGameSessionServices();
 
 builder.Services
     .AddOptions<CorsOptions>()
