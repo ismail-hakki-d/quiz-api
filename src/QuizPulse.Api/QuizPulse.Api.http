@@ -7,3 +7,29 @@ Accept: application/json
 ### Scalar API Reference UI (Development)
 GET {{QuizPulse.Api_HostAddress}}/scalar/v1
 Accept: text/html
+
+### Register User
+POST {{QuizPulse.Api_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "sample_player",
+  "email": "sample@example.com",
+  "password": "<replace-with-strong-password>",
+  "role": "Player"
+}
+
+### Login User
+POST {{QuizPulse.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "emailOrUsername": "sample@example.com",
+  "password": "<replace-with-strong-password>"
+}
+
+### Get Current User Profile (requires Bearer JWT)
+@accessToken = <paste-jwt-here>
+GET {{QuizPulse.Api_HostAddress}}/api/auth/me
+Authorization: Bearer {{accessToken}}
+Accept: application/json
