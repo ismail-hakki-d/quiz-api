@@ -1,25 +1,29 @@
-using System.Security.Claims;
 using FluentValidation;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using QuizPulse.Api.Authorization;
+using QuizPulse.Api.DTOs.Answers;
 using QuizPulse.Api.DTOs.Sessions;
-using QuizPulse.Api.Exceptions;
+using QuizPulse.Api.Services.Answers;
 using QuizPulse.Api.Services.Sessions;
 using QuizPulse.Api.Validators.Sessions;
 
 namespace QuizPulse.Api.Controllers;
 
 /// <summary>
-/// Manages live multiplayer quiz game sessions, player joins, and host-driven state transitions.
+/// Manages live multiplayer quiz game sessions, player joins, host-driven state transitions, and answer submissions.
 /// </summary>
-// TODO: Add [Authorize] once feature/ismail/auth-jwt registers JWT Bearer authentication in Program.cs.
+[Authorize]
 [ApiController]
 [Route("api/sessions")]
 [Produces("application/json")]
 public sealed class SessionsController(
     IGameSessionService gameSessionService,
+    IAnswerService answerService,
     IValidator<CreateGameSessionRequest> createValidator,
     IValidator<JoinSessionRequest> joinValidator,
-    IValidator<UpdateSessionStatusRequest> updateStatusValidator) : ControllerBase
+    IValidator<UpdateSessionStatusRequest> updateStatusValidator,
+    IValidator<SubmitAnswerRequest> submitAnswerValidator) : ControllerBase
 {
     /// <summary>
     /// Creates a new waiting game session for a published quiz and generates a unique join code.
@@ -40,7 +44,7 @@ public sealed class SessionsController(
             return validationError;
         }
 
-        var hostId = ResolveCurrentUserId();
+        var hostId = User.GetUserId();
         var session = await gameSessionService.CreateSessionAsync(hostId, request, cancellationToken);
 
         return CreatedAtAction(nameof(GetById), new { id = session.Id }, session);
@@ -51,6 +55,7 @@ public sealed class SessionsController(
     /// </summary>
     [HttpGet("{id:guid}")]
     [ProducesResponseType<GameSessionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<GameSessionResponse>> GetById(
         Guid id,
@@ -66,6 +71,7 @@ public sealed class SessionsController(
     [HttpGet("code/{joinCode}")]
     [ProducesResponseType<GameSessionResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<GameSessionResponse>> GetByJoinCode(
         string joinCode,
@@ -91,6 +97,7 @@ public sealed class SessionsController(
     /// </summary>
     [HttpGet("{id:guid}/participants")]
     [ProducesResponseType<IReadOnlyList<SessionParticipantResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IReadOnlyList<SessionParticipantResponse>>> GetParticipants(
         Guid id,
@@ -119,7 +126,7 @@ public sealed class SessionsController(
             return validationError;
         }
 
-        var userId = ResolveCurrentUserId();
+        var userId = User.GetUserId();
         var participant = await gameSessionService.JoinSessionAsync(userId, request, cancellationToken);
 
         return StatusCode(StatusCodes.Status201Created, participant);
@@ -147,10 +154,37 @@ public sealed class SessionsController(
             return validationError;
         }
 
-        var actorId = ResolveCurrentUserId();
+        var actorId = User.GetUserId();
         var session = await gameSessionService.UpdateSessionStatusAsync(id, actorId, request, cancellationToken);
 
         return Ok(session);
+    }
+
+    /// <summary>
+    /// Submits an answer for the active question in a game session and updates the player's score and accuracy transactionally.
+    /// </summary>
+    [HttpPost("{id:guid}/answers")]
+    [ProducesResponseType<SubmitAnswerResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<SubmitAnswerResponse>> SubmitAnswer(
+        Guid id,
+        [FromBody] SubmitAnswerRequest request,
+        CancellationToken cancellationToken)
+    {
+        var validationError = await ValidateRequestAsync(submitAnswerValidator, request, cancellationToken);
+        if (validationError is not null)
+        {
+            return validationError;
+        }
+
+        var userId = User.GetUserId();
+        var result = await answerService.SubmitAnswerAsync(id, userId, request, cancellationToken);
+
+        return StatusCode(StatusCodes.Status201Created, result);
     }
 
     private async Task<ActionResult?> ValidateRequestAsync<T>(
@@ -170,16 +204,5 @@ public sealed class SessionsController(
         }
 
         return ValidationProblem(ModelState);
-    }
-
-    private Guid ResolveCurrentUserId()
-    {
-        var claimValue = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
-        if (!Guid.TryParse(claimValue, out var userId))
-        {
-            throw new UnauthorizedException("Authentication is required to access this resource.");
-        }
-
-        return userId;
     }
 }
