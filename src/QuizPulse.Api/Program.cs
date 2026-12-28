@@ -12,6 +12,7 @@ using QuizPulse.Api.Middleware;
 using QuizPulse.Api.OpenApi;
 using QuizPulse.Api.Options;
 using QuizPulse.Api.Services.Auth;
+using QuizPulse.Api.Services.Quizzes;
 using QuizPulse.Api.Services.Tags;
 using Scalar.AspNetCore;
 
@@ -62,6 +63,7 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITagService, TagService>();
+builder.Services.AddScoped<IQuizService, QuizService>();
 builder.Services.AddScoped<DbSeeder>();
 builder.Services.AddSingleton<IConfigureOptions<JwtBearerOptions>, ConfigureJwtBearerOptions>();
 builder.Services
