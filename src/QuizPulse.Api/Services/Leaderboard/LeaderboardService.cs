@@ -8,17 +8,29 @@ namespace QuizPulse.Api.Services.Leaderboard;
 
 public sealed class LeaderboardService(
     AppDbContext dbContext,
+    ILeaderboardCache leaderboardCache,
     TimeProvider timeProvider,
     ILogger<LeaderboardService> logger) : ILeaderboardService
 {
     public const int DefaultTopLimit = 20;
     public const int MaxTopLimit = 100;
 
-    public async Task<GlobalLeaderboardResponse> GetGlobalLeaderboardAsync(
+    public Task<GlobalLeaderboardResponse> GetGlobalLeaderboardAsync(
         int top = DefaultTopLimit,
         CancellationToken cancellationToken = default)
     {
         var limit = Math.Clamp(top, 1, MaxTopLimit);
+
+        return leaderboardCache.GetOrCreateGlobalAsync(
+            limit,
+            token => ComputeGlobalLeaderboardAsync(limit, token),
+            cancellationToken);
+    }
+
+    private async Task<GlobalLeaderboardResponse> ComputeGlobalLeaderboardAsync(
+        int limit,
+        CancellationToken cancellationToken)
+    {
 
         var groupedUsers = await dbContext.SessionParticipants
             .AsNoTracking()

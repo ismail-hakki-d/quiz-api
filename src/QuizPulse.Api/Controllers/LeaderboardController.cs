@@ -36,6 +36,7 @@ public sealed class LeaderboardController(
         }
 
         var leaderboard = await leaderboardService.GetGlobalLeaderboardAsync(top, cancellationToken);
+        Response.Headers["X-Cache"] = leaderboard.FromCache ? "HIT" : "MISS";
         return Ok(leaderboard);
     }
 
