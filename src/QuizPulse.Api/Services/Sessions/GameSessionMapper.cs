@@ -74,7 +74,7 @@ internal static class GameSessionMapper
     public static string NormalizeJoinCode(string joinCode) =>
         joinCode.Trim().ToUpperInvariant();
 
-    private static IReadOnlyList<string> ParseOptions(string optionsJson)
+    internal static IReadOnlyList<string> ParseOptions(string optionsJson)
     {
         if (string.IsNullOrWhiteSpace(optionsJson))
         {
