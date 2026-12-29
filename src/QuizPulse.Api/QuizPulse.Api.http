@@ -33,3 +33,49 @@ Content-Type: application/json
 GET {{QuizPulse.Api_HostAddress}}/api/auth/me
 Authorization: Bearer {{accessToken}}
 Accept: application/json
+
+### List Published Quizzes (supports search, difficulty, tag, sortBy, sortDirection, page, pageSize)
+GET {{QuizPulse.Api_HostAddress}}/api/quizzes?page=1&pageSize=10&sortBy=createdAt&sortDirection=desc
+Accept: application/json
+
+### Create Draft Quiz (Creator or Admin Bearer JWT required)
+POST {{QuizPulse.Api_HostAddress}}/api/quizzes
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "title": "ASP.NET Core 10 Fundamentals",
+  "description": "Controllers, DI, Options pattern, and EF Core 10 basics.",
+  "difficulty": "Medium",
+  "tagIds": [1]
+}
+
+### Get Quiz By Id
+@quizId = 00000000-0000-0000-0000-000000000000
+GET {{QuizPulse.Api_HostAddress}}/api/quizzes/{{quizId}}
+Accept: application/json
+
+### Update Quiz (Owner or Admin Bearer JWT required)
+PUT {{QuizPulse.Api_HostAddress}}/api/quizzes/{{quizId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "title": "ASP.NET Core 10 Deep Dive",
+  "description": "Updated description.",
+  "difficulty": "Hard",
+  "tagIds": [1]
+}
+
+### Publish or Unpublish Quiz (Owner or Admin Bearer JWT required; requires at least 1 question to publish)
+PATCH {{QuizPulse.Api_HostAddress}}/api/quizzes/{{quizId}}/publish
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "isPublished": true
+}
+
+### Delete Quiz (Owner or Admin Bearer JWT required)
+DELETE {{QuizPulse.Api_HostAddress}}/api/quizzes/{{quizId}}
+Authorization: Bearer {{accessToken}}
