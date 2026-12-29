@@ -117,6 +117,28 @@ public sealed class QuizzesController(
     }
 
     /// <summary>
+    /// Publishes or unpublishes a quiz. Publishing requires at least one question and invalidates the public list cache.
+    /// </summary>
+    [HttpPatch("{id:guid}/publish")]
+    [Authorize(Policy = AuthorizationPolicies.CreatorOrAdmin)]
+    [ProducesResponseType<QuizResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<QuizResponse>> SetPublishStatus(
+        Guid id,
+        [FromBody] PublishQuizRequest request,
+        CancellationToken cancellationToken)
+    {
+        var actorId = User.GetUserId();
+        var isAdmin = User.IsInRole(nameof(UserRole.Admin));
+
+        var quiz = await quizService.SetPublishStatusAsync(id, actorId, isAdmin, request, cancellationToken);
+        return Ok(quiz);
+    }
+
+    /// <summary>
     /// Deletes a quiz that has no existing game sessions. Allowed only for the quiz owner or an Admin.
     /// </summary>
     [HttpDelete("{id:guid}")]

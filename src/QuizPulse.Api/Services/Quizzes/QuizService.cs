@@ -11,6 +11,7 @@ namespace QuizPulse.Api.Services.Quizzes;
 
 public sealed class QuizService(
     AppDbContext dbContext,
+    IQuizListCache quizListCache,
     TimeProvider timeProvider,
     ILogger<QuizService> logger) : IQuizService
 {
@@ -38,17 +39,44 @@ public sealed class QuizService(
             _ => query.PageSize
         };
 
+        var normalizedQuery = query with { Page = page, PageSize = pageSize };
+        var isPublicListRequest =
+            normalizedQuery.IsPublished == true ||
+            (!isAdmin && !currentUserId.HasValue && normalizedQuery.IsPublished is null);
+
+        if (isPublicListRequest)
+        {
+            return await quizListCache.GetOrCreateAsync(
+                normalizedQuery,
+                ct => QueryQuizzesAsync(normalizedQuery, currentUserId: null, isAdmin: false, forcePublishedOnly: true, ct),
+                cancellationToken);
+        }
+
+        return await QueryQuizzesAsync(normalizedQuery, currentUserId, isAdmin, forcePublishedOnly: false, cancellationToken);
+    }
+
+    private async Task<PagedResult<QuizSummaryResponse>> QueryQuizzesAsync(
+        QuizQueryParameters query,
+        Guid? currentUserId,
+        bool isAdmin,
+        bool forcePublishedOnly,
+        CancellationToken cancellationToken)
+    {
         var quizzes = dbContext.Quizzes.AsNoTracking();
 
-        // Restrict draft visibility to the quiz creator or an Admin.
-        if (!isAdmin)
+        if (forcePublishedOnly)
         {
+            quizzes = quizzes.Where(q => q.IsPublished);
+        }
+        else if (!isAdmin)
+        {
+            // Restrict draft visibility to the quiz creator or an Admin.
             quizzes = currentUserId.HasValue
                 ? quizzes.Where(q => q.IsPublished || q.CreatorId == currentUserId.Value)
                 : quizzes.Where(q => q.IsPublished);
         }
 
-        if (query.IsPublished.HasValue)
+        if (!forcePublishedOnly && query.IsPublished.HasValue)
         {
             quizzes = quizzes.Where(q => q.IsPublished == query.IsPublished.Value);
         }
@@ -89,8 +117,8 @@ public sealed class QuizService(
         var sorted = ApplySorting(quizzes, query.SortBy, query.SortDirection);
 
         var items = await sorted
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
             .Select(q => new QuizSummaryResponse(
                 q.Id,
                 q.CreatorId,
@@ -108,7 +136,7 @@ public sealed class QuizService(
                 q.UpdatedAt))
             .ToListAsync(cancellationToken);
 
-        return PagedResult<QuizSummaryResponse>.Create(items, page, pageSize, totalCount);
+        return PagedResult<QuizSummaryResponse>.Create(items, query.Page, query.PageSize, totalCount);
     }
 
     public async Task<QuizResponse> GetQuizByIdAsync(
@@ -252,6 +280,11 @@ public sealed class QuizService(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
+        if (quiz.IsPublished)
+        {
+            quizListCache.Invalidate();
+        }
+
         var questionCount = await dbContext.Questions
             .AsNoTracking()
             .CountAsync(q => q.QuizId == quiz.Id, cancellationToken);
@@ -272,6 +305,71 @@ public sealed class QuizService(
             quiz.IsPublished,
             questionCount,
             resolvedTags.Select(t => new QuizTagDto(t.Id, t.Name)).ToList(),
+            quiz.CreatedAt,
+            quiz.UpdatedAt);
+    }
+
+    public async Task<QuizResponse> SetPublishStatusAsync(
+        Guid id,
+        Guid actorId,
+        bool isAdmin,
+        PublishQuizRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var quiz = await dbContext.Quizzes
+            .Include(q => q.Creator)
+            .Include(q => q.QuizTags)
+                .ThenInclude(qt => qt.Tag)
+            .FirstOrDefaultAsync(q => q.Id == id, cancellationToken);
+
+        if (quiz is null)
+        {
+            throw new NotFoundException($"Quiz with ID '{id}' was not found.");
+        }
+
+        var action = request.IsPublished ? "publish" : "unpublish";
+        EnsureOwnership(quiz.CreatorId, actorId, isAdmin, action);
+
+        var questionCount = await dbContext.Questions
+            .AsNoTracking()
+            .CountAsync(q => q.QuizId == quiz.Id, cancellationToken);
+
+        if (request.IsPublished && questionCount == 0)
+        {
+            throw new BadRequestException(
+                "A quiz must contain at least one question before it can be published.");
+        }
+
+        if (quiz.IsPublished != request.IsPublished)
+        {
+            quiz.IsPublished = request.IsPublished;
+            quiz.UpdatedAt = timeProvider.GetUtcNow();
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+            quizListCache.Invalidate();
+
+            logger.LogInformation(
+                "Changed publish status of quiz {QuizId} to {IsPublished} by actor {ActorId}",
+                quiz.Id,
+                quiz.IsPublished,
+                actorId);
+        }
+
+        return new QuizResponse(
+            quiz.Id,
+            quiz.CreatorId,
+            quiz.Creator.Username,
+            quiz.Title,
+            quiz.Description,
+            quiz.Difficulty.ToString(),
+            quiz.IsPublished,
+            questionCount,
+            quiz.QuizTags
+                .OrderBy(qt => qt.Tag.Name)
+                .Select(qt => new QuizTagDto(qt.TagId, qt.Tag.Name))
+                .ToList(),
             quiz.CreatedAt,
             quiz.UpdatedAt);
     }
@@ -312,6 +410,11 @@ public sealed class QuizService(
         {
             throw new ConflictException(
                 "Cannot delete a quiz that has existing game sessions. Unpublish it instead.");
+        }
+
+        if (quiz.IsPublished)
+        {
+            quizListCache.Invalidate();
         }
 
         logger.LogInformation("Deleted quiz {QuizId} by actor {ActorId}", quiz.Id, actorId);

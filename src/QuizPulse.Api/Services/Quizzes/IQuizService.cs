@@ -29,6 +29,13 @@ public interface IQuizService
         UpdateQuizRequest request,
         CancellationToken cancellationToken = default);
 
+    Task<QuizResponse> SetPublishStatusAsync(
+        Guid id,
+        Guid actorId,
+        bool isAdmin,
+        PublishQuizRequest request,
+        CancellationToken cancellationToken = default);
+
     Task DeleteQuizAsync(
         Guid id,
         Guid actorId,

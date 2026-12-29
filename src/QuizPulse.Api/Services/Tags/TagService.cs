@@ -4,11 +4,13 @@ using QuizPulse.Api.Data;
 using QuizPulse.Api.DTOs.Tags;
 using QuizPulse.Api.Entities;
 using QuizPulse.Api.Exceptions;
+using QuizPulse.Api.Services.Quizzes;
 
 namespace QuizPulse.Api.Services.Tags;
 
 public sealed class TagService(
     AppDbContext dbContext,
+    IQuizListCache quizListCache,
     ILogger<TagService> logger) : ITagService
 {
     public async Task<IReadOnlyList<TagResponse>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -79,8 +81,17 @@ public sealed class TagService(
             throw new NotFoundException($"Tag with ID '{id}' was not found.");
         }
 
+        var affectsPublishedQuiz = await dbContext.QuizTags
+            .AsNoTracking()
+            .AnyAsync(qt => qt.TagId == id && qt.Quiz.IsPublished, cancellationToken);
+
         dbContext.Tags.Remove(tag);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (affectsPublishedQuiz)
+        {
+            quizListCache.Invalidate();
+        }
 
         logger.LogInformation("Deleted tag {TagId} ({TagName})", tag.Id, tag.Name);
     }

@@ -67,6 +67,15 @@ Content-Type: application/json
   "tagIds": [1]
 }
 
+### Publish or Unpublish Quiz (Owner or Admin Bearer JWT required; requires at least 1 question to publish)
+PATCH {{QuizPulse.Api_HostAddress}}/api/quizzes/{{quizId}}/publish
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "isPublished": true
+}
+
 ### Delete Quiz (Owner or Admin Bearer JWT required)
 DELETE {{QuizPulse.Api_HostAddress}}/api/quizzes/{{quizId}}
 Authorization: Bearer {{accessToken}}
