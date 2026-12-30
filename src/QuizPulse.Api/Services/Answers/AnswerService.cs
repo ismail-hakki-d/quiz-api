@@ -5,6 +5,7 @@ using QuizPulse.Api.DTOs.Answers;
 using QuizPulse.Api.Entities;
 using QuizPulse.Api.Exceptions;
 using QuizPulse.Api.Services.Leaderboard;
+using QuizPulse.Api.Services.Realtime;
 using QuizPulse.Api.Services.Sessions;
 
 namespace QuizPulse.Api.Services.Answers;
@@ -13,6 +14,8 @@ public sealed class AnswerService(
     AppDbContext dbContext,
     ISpeedScoringCalculator scoringCalculator,
     ILeaderboardCache leaderboardCache,
+    ILeaderboardService leaderboardService,
+    IQuizRealtimeNotifier realtimeNotifier,
     TimeProvider timeProvider,
     ILogger<AnswerService> logger) : IAnswerService
 {
@@ -135,6 +138,9 @@ public sealed class AnswerService(
 
         await transaction.CommitAsync(cancellationToken);
         leaderboardCache.Invalidate();
+
+        var scoreboard = await leaderboardService.GetSessionScoreboardAsync(sessionId, cancellationToken);
+        await realtimeNotifier.NotifyScoreboardUpdatedAsync(session.JoinCode, scoreboard, cancellationToken);
 
         logger.LogInformation(
             "Recorded answer {AnswerId} for participant {ParticipantId} (user {UserId}) in session {SessionId} on question {QuestionId}: IsCorrect={IsCorrect}, Points={PointsAwarded}, ResponseTimeMs={ResponseTimeMs}, TotalScore={TotalScore}, Accuracy={AccuracyPercent}%.",
