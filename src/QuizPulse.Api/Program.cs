@@ -87,6 +87,7 @@ builder.Services.AddSingleton<IAuthorizationHandler, AdminOrOwnerAuthorizationHa
 
 // Also scans and registers all FluentValidation validators in the QuizPulse.Api assembly.
 builder.Services.AddGameSessionServices();
+builder.Services.AddLeaderboardServices();
 
 builder.Services
     .AddOptions<CorsOptions>()

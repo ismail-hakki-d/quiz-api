@@ -5,12 +5,14 @@ using QuizPulse.Api.DTOs.Sessions;
 using QuizPulse.Api.Entities;
 using QuizPulse.Api.Entities.Enums;
 using QuizPulse.Api.Exceptions;
+using QuizPulse.Api.Services.Leaderboard;
 
 namespace QuizPulse.Api.Services.Sessions;
 
 public sealed class GameSessionService(
     AppDbContext dbContext,
     IJoinCodeGenerator joinCodeGenerator,
+    ILeaderboardCache leaderboardCache,
     ILogger<GameSessionService> logger) : IGameSessionService
 {
     private const int MaxJoinCodeAttempts = 10;
@@ -339,6 +341,11 @@ public sealed class GameSessionService(
 
             throw new ConflictException(
                 $"Session '{sessionId}' was updated concurrently by another request. Refresh the session state and retry.");
+        }
+
+        if (session.Status == SessionStatus.Finished)
+        {
+            leaderboardCache.Invalidate();
         }
 
         logger.LogInformation(
