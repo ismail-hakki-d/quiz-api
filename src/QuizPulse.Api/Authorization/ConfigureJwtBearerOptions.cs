@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using QuizPulse.Api.Hubs;
 using QuizPulse.Api.Options;
 using QuizPulse.Api.Services.Auth;
 
@@ -66,9 +67,26 @@ public sealed class ConfigureJwtBearerOptions(
 
         options.Events = new JwtBearerEvents
         {
+            OnMessageReceived = HandleMessageReceivedAsync,
             OnChallenge = HandleChallengeAsync,
             OnForbidden = HandleForbiddenAsync
         };
+    }
+
+    private static Task HandleMessageReceivedAsync(MessageReceivedContext context)
+    {
+        // Only read query-string JWTs on SignalR hub paths so REST requests never put tokens in URLs/logs.
+        if (string.IsNullOrEmpty(context.Request.Headers.Authorization) &&
+            context.HttpContext.Request.Path.StartsWithSegments(HubRoutes.QuizHubPath, StringComparison.OrdinalIgnoreCase))
+        {
+            var accessToken = context.Request.Query[HubRoutes.AccessTokenQueryParam];
+            if (!string.IsNullOrWhiteSpace(accessToken))
+            {
+                context.Token = accessToken;
+            }
+        }
+
+        return Task.CompletedTask;
     }
 
     private static async Task HandleChallengeAsync(JwtBearerChallengeContext context)
