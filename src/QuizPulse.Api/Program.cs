@@ -8,6 +8,7 @@ using QuizPulse.Api.Data;
 using QuizPulse.Api.Entities;
 using QuizPulse.Api.Entities.Enums;
 using QuizPulse.Api.Extensions;
+using QuizPulse.Api.Hubs;
 using QuizPulse.Api.Middleware;
 using QuizPulse.Api.OpenApi;
 using QuizPulse.Api.Options;
@@ -175,5 +176,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<QuizHub>(HubRoutes.QuizHubPath);
 
 app.Run();
