@@ -21,6 +21,11 @@ public sealed class AuthController(
     /// <summary>
     /// Registers a new Player or Creator account and returns a JWT access token.
     /// </summary>
+    /// <param name="request">Account registration details. <c>Role</c> defaults to <c>Player</c>; <c>Admin</c> is forbidden.</param>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
+    /// <response code="201">Account created successfully; returns a signed JWT and user profile.</response>
+    /// <response code="400">Validation failed for username, email, password, or role.</response>
+    /// <response code="409">Email address or username is already registered.</response>
     [HttpPost("register")]
     [AllowAnonymous]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status201Created)]
@@ -43,6 +48,11 @@ public sealed class AuthController(
     /// <summary>
     /// Authenticates a user with email or username and password, returning a JWT access token.
     /// </summary>
+    /// <param name="request">User identifier (email or username) and password.</param>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
+    /// <response code="200">Authentication succeeded; returns a signed JWT and user profile.</response>
+    /// <response code="400">Validation failed for missing or oversized credentials.</response>
+    /// <response code="401">Credentials do not match any account.</response>
     [HttpPost("login")]
     [AllowAnonymous]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
@@ -65,6 +75,10 @@ public sealed class AuthController(
     /// <summary>
     /// Returns the profile of the currently authenticated user.
     /// </summary>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
+    /// <response code="200">Returns the authenticated user's profile.</response>
+    /// <response code="401">Missing, expired, or invalid JWT Bearer token.</response>
+    /// <response code="404">Authenticated user account no longer exists.</response>
     [HttpGet("me")]
     [Authorize]
     [ProducesResponseType<UserProfileResponse>(StatusCodes.Status200OK)]

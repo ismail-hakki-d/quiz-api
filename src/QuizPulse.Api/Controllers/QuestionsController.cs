@@ -22,6 +22,11 @@ public sealed class QuestionsController(
     /// <summary>
     /// Lists all questions for a quiz in order. Correct answers are returned only to the quiz owner or an Admin.
     /// </summary>
+    /// <param name="quizId">Parent quiz identifier.</param>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
+    /// <response code="200">Returns ordered questions (with <c>correctOptionIndex</c> hidden for non-owners).</response>
+    /// <response code="403">Authenticated caller does not own the draft quiz.</response>
+    /// <response code="404">Quiz does not exist (or is a draft hidden from anonymous callers).</response>
     [HttpGet]
     [AllowAnonymous]
     [ProducesResponseType<IReadOnlyList<QuestionResponse>>(StatusCodes.Status200OK)]
@@ -41,6 +46,12 @@ public sealed class QuestionsController(
     /// <summary>
     /// Returns a single question belonging to a quiz. Correct answers are returned only to the quiz owner or an Admin.
     /// </summary>
+    /// <param name="quizId">Parent quiz identifier.</param>
+    /// <param name="questionId">Question identifier within the quiz.</param>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
+    /// <response code="200">Returns the requested question (with <c>correctOptionIndex</c> hidden for non-owners).</response>
+    /// <response code="403">Authenticated caller does not own the draft quiz.</response>
+    /// <response code="404">Quiz or question does not exist.</response>
     [HttpGet("{questionId:guid}")]
     [AllowAnonymous]
     [ProducesResponseType<QuestionResponse>(StatusCodes.Status200OK)]
@@ -61,6 +72,14 @@ public sealed class QuestionsController(
     /// <summary>
     /// Adds a question to a quiz and normalizes question ordering. Allowed only for the quiz owner or an Admin.
     /// </summary>
+    /// <param name="quizId">Parent quiz identifier.</param>
+    /// <param name="request">Question prompt, options, correct option index, time limit, base points, and optional order index.</param>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
+    /// <response code="201">Question created successfully.</response>
+    /// <response code="400">Validation failed for prompt, options, answer index, time limit, points, or order index.</response>
+    /// <response code="401">Missing or invalid JWT Bearer token.</response>
+    /// <response code="403">Caller is neither the quiz owner nor an Admin.</response>
+    /// <response code="404">Parent quiz does not exist.</response>
     [HttpPost]
     [Authorize(Policy = AuthorizationPolicies.CreatorOrAdmin)]
     [ProducesResponseType<QuestionResponse>(StatusCodes.Status201Created)]
@@ -89,6 +108,15 @@ public sealed class QuestionsController(
     /// <summary>
     /// Updates a question and optionally moves it to a new order position. Allowed only for the quiz owner or an Admin.
     /// </summary>
+    /// <param name="quizId">Parent quiz identifier.</param>
+    /// <param name="questionId">Question identifier to update.</param>
+    /// <param name="request">Updated question content, options, answer index, time limit, points, and optional order index.</param>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
+    /// <response code="200">Question updated successfully.</response>
+    /// <response code="400">Validation failed for the updated question payload.</response>
+    /// <response code="401">Missing or invalid JWT Bearer token.</response>
+    /// <response code="403">Caller is neither the quiz owner nor an Admin.</response>
+    /// <response code="404">Parent quiz or question does not exist.</response>
     [HttpPut("{questionId:guid}")]
     [Authorize(Policy = AuthorizationPolicies.CreatorOrAdmin)]
     [ProducesResponseType<QuestionResponse>(StatusCodes.Status200OK)]
@@ -118,6 +146,14 @@ public sealed class QuestionsController(
     /// <summary>
     /// Deletes a question and compacts remaining order indexes. Allowed only for the quiz owner or an Admin.
     /// </summary>
+    /// <param name="quizId">Parent quiz identifier.</param>
+    /// <param name="questionId">Question identifier to delete.</param>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
+    /// <response code="204">Question deleted and remaining order indexes compacted.</response>
+    /// <response code="401">Missing or invalid JWT Bearer token.</response>
+    /// <response code="403">Caller is neither the quiz owner nor an Admin.</response>
+    /// <response code="404">Parent quiz or question does not exist.</response>
+    /// <response code="409">Cannot delete the last question of a published quiz or a question with recorded answers.</response>
     [HttpDelete("{questionId:guid}")]
     [Authorize(Policy = AuthorizationPolicies.CreatorOrAdmin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
