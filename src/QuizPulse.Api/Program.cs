@@ -8,6 +8,7 @@ using QuizPulse.Api.Data;
 using QuizPulse.Api.Entities;
 using QuizPulse.Api.Entities.Enums;
 using QuizPulse.Api.Extensions;
+using QuizPulse.Api.Hubs;
 using QuizPulse.Api.Middleware;
 using QuizPulse.Api.OpenApi;
 using QuizPulse.Api.Options;
@@ -90,6 +91,7 @@ builder.Services.AddSingleton<IAuthorizationHandler, AdminOrOwnerAuthorizationHa
 // Also scans and registers all FluentValidation validators in the QuizPulse.Api assembly.
 builder.Services.AddGameSessionServices();
 builder.Services.AddLeaderboardServices();
+builder.Services.AddRealtimeServices();
 
 builder.Services
     .AddOptions<CorsOptions>()
@@ -176,5 +178,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<QuizHub>(HubRoutes.QuizHubPath);
 
 app.Run();
