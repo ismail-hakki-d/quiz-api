@@ -79,3 +79,43 @@ Content-Type: application/json
 ### Delete Quiz (Owner or Admin Bearer JWT required)
 DELETE {{QuizPulse.Api_HostAddress}}/api/quizzes/{{quizId}}
 Authorization: Bearer {{accessToken}}
+
+### List Questions for a Quiz (CorrectOptionIndex hidden unless owner or Admin)
+GET {{QuizPulse.Api_HostAddress}}/api/quizzes/{{quizId}}/questions
+Accept: application/json
+
+### Add Question to a Quiz (Owner or Admin Bearer JWT required)
+POST {{QuizPulse.Api_HostAddress}}/api/quizzes/{{quizId}}/questions
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "text": "Which HTTP status code indicates a resource was created?",
+  "options": ["200 OK", "201 Created", "204 No Content", "409 Conflict"],
+  "correctOptionIndex": 1,
+  "timeLimitSeconds": 20,
+  "basePoints": 1000
+}
+
+### Get Question By Id
+@questionId = 00000000-0000-0000-0000-000000000000
+GET {{QuizPulse.Api_HostAddress}}/api/quizzes/{{quizId}}/questions/{{questionId}}
+Accept: application/json
+
+### Update Question and Reorder (Owner or Admin Bearer JWT required)
+PUT {{QuizPulse.Api_HostAddress}}/api/quizzes/{{quizId}}/questions/{{questionId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "text": "Which HTTP status code indicates a new resource was created?",
+  "options": ["200 OK", "201 Created", "202 Accepted", "204 No Content"],
+  "correctOptionIndex": 1,
+  "timeLimitSeconds": 25,
+  "basePoints": 1200,
+  "orderIndex": 0
+}
+
+### Delete Question (Owner or Admin Bearer JWT required; compacts OrderIndex)
+DELETE {{QuizPulse.Api_HostAddress}}/api/quizzes/{{quizId}}/questions/{{questionId}}
+Authorization: Bearer {{accessToken}}
