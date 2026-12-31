@@ -24,6 +24,10 @@ public sealed class QuizzesController(
     /// <summary>
     /// Searches, filters, sorts, and paginates quizzes. Anonymous callers only see published quizzes.
     /// </summary>
+    /// <param name="query">Filtering, sorting, and pagination parameters.</param>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
+    /// <response code="200">Returns a paginated list of quiz summaries.</response>
+    /// <response code="400">One or more query parameters failed validation.</response>
     [HttpGet]
     [AllowAnonymous]
     [ProducesResponseType<PagedResult<QuizSummaryResponse>>(StatusCodes.Status200OK)]
@@ -48,6 +52,11 @@ public sealed class QuizzesController(
     /// <summary>
     /// Returns details for a single quiz. Draft quizzes are visible only to their owner or an Admin.
     /// </summary>
+    /// <param name="id">Quiz unique identifier.</param>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
+    /// <response code="200">Returns full quiz metadata and tags.</response>
+    /// <response code="403">Authenticated caller does not own the requested draft quiz.</response>
+    /// <response code="404">Quiz does not exist (or is a draft hidden from anonymous callers).</response>
     [HttpGet("{id:guid}")]
     [AllowAnonymous]
     [ProducesResponseType<QuizResponse>(StatusCodes.Status200OK)]
@@ -65,6 +74,13 @@ public sealed class QuizzesController(
     /// <summary>
     /// Creates a new draft quiz with optional tag associations. Restricted to Creator and Admin accounts.
     /// </summary>
+    /// <param name="request">Quiz title, description, difficulty, and optional tag IDs.</param>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
+    /// <response code="201">Draft quiz created successfully.</response>
+    /// <response code="400">Validation failed or one or more tag IDs do not exist.</response>
+    /// <response code="401">Missing or invalid JWT Bearer token.</response>
+    /// <response code="403">Caller lacks the Creator or Admin role.</response>
+    /// <response code="404">Authenticated creator account was not found.</response>
     [HttpPost]
     [Authorize(Policy = AuthorizationPolicies.CreatorOrAdmin)]
     [ProducesResponseType<QuizResponse>(StatusCodes.Status201Created)]
@@ -91,6 +107,14 @@ public sealed class QuizzesController(
     /// <summary>
     /// Updates quiz metadata and tag associations. Allowed only for the quiz owner or an Admin.
     /// </summary>
+    /// <param name="id">Quiz unique identifier.</param>
+    /// <param name="request">Updated quiz metadata and replacement tag IDs.</param>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
+    /// <response code="200">Quiz updated successfully.</response>
+    /// <response code="400">Validation failed or one or more tag IDs do not exist.</response>
+    /// <response code="401">Missing or invalid JWT Bearer token.</response>
+    /// <response code="403">Caller is neither the quiz owner nor an Admin.</response>
+    /// <response code="404">Quiz with the specified ID does not exist.</response>
     [HttpPut("{id:guid}")]
     [Authorize(Policy = AuthorizationPolicies.CreatorOrAdmin)]
     [ProducesResponseType<QuizResponse>(StatusCodes.Status200OK)]
@@ -119,6 +143,14 @@ public sealed class QuizzesController(
     /// <summary>
     /// Publishes or unpublishes a quiz. Publishing requires at least one question and invalidates the public list cache.
     /// </summary>
+    /// <param name="id">Quiz unique identifier.</param>
+    /// <param name="request">Desired publish status flag.</param>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
+    /// <response code="200">Publish status updated (or confirmed idempotently).</response>
+    /// <response code="400">Quiz cannot be published because it has no questions.</response>
+    /// <response code="401">Missing or invalid JWT Bearer token.</response>
+    /// <response code="403">Caller is neither the quiz owner nor an Admin.</response>
+    /// <response code="404">Quiz with the specified ID does not exist.</response>
     [HttpPatch("{id:guid}/publish")]
     [Authorize(Policy = AuthorizationPolicies.CreatorOrAdmin)]
     [ProducesResponseType<QuizResponse>(StatusCodes.Status200OK)]
@@ -141,6 +173,13 @@ public sealed class QuizzesController(
     /// <summary>
     /// Deletes a quiz that has no existing game sessions. Allowed only for the quiz owner or an Admin.
     /// </summary>
+    /// <param name="id">Quiz unique identifier.</param>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
+    /// <response code="204">Quiz deleted successfully.</response>
+    /// <response code="401">Missing or invalid JWT Bearer token.</response>
+    /// <response code="403">Caller is neither the quiz owner nor an Admin.</response>
+    /// <response code="404">Quiz with the specified ID does not exist.</response>
+    /// <response code="409">Quiz has existing game sessions and cannot be deleted.</response>
     [HttpDelete("{id:guid}")]
     [Authorize(Policy = AuthorizationPolicies.CreatorOrAdmin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

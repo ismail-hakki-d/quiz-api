@@ -20,6 +20,8 @@ public sealed class TagsController(
     /// <summary>
     /// Lists all tags ordered alphabetically along with their quiz usage counts.
     /// </summary>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
+    /// <response code="200">Returns all tags with usage counts.</response>
     [HttpGet]
     [AllowAnonymous]
     [ProducesResponseType<IReadOnlyList<TagResponse>>(StatusCodes.Status200OK)]
@@ -32,6 +34,10 @@ public sealed class TagsController(
     /// <summary>
     /// Returns a single tag and its quiz usage count.
     /// </summary>
+    /// <param name="id">Numeric tag identifier.</param>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
+    /// <response code="200">Returns the requested tag.</response>
+    /// <response code="404">Tag with the specified ID does not exist.</response>
     [HttpGet("{id:int}")]
     [AllowAnonymous]
     [ProducesResponseType<TagResponse>(StatusCodes.Status200OK)]
@@ -45,6 +51,13 @@ public sealed class TagsController(
     /// <summary>
     /// Creates a new tag. Restricted to Creator and Admin accounts.
     /// </summary>
+    /// <param name="request">Tag creation payload containing the unique tag name.</param>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
+    /// <response code="201">Tag created successfully.</response>
+    /// <response code="400">Validation failed for the tag name.</response>
+    /// <response code="401">Missing or invalid JWT Bearer token.</response>
+    /// <response code="403">Caller lacks the Creator or Admin role.</response>
+    /// <response code="409">A tag with the same name already exists (case-insensitive).</response>
     [HttpPost]
     [Authorize(Policy = AuthorizationPolicies.CreatorOrAdmin)]
     [ProducesResponseType<TagResponse>(StatusCodes.Status201Created)]
@@ -74,6 +87,12 @@ public sealed class TagsController(
     /// <summary>
     /// Deletes a tag and removes its associations from quizzes. Restricted to Admin accounts.
     /// </summary>
+    /// <param name="id">Numeric tag identifier to delete.</param>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
+    /// <response code="204">Tag deleted successfully.</response>
+    /// <response code="401">Missing or invalid JWT Bearer token.</response>
+    /// <response code="403">Caller does not have the Admin role.</response>
+    /// <response code="404">Tag with the specified ID does not exist.</response>
     [HttpDelete("{id:int}")]
     [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
