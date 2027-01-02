@@ -92,6 +92,7 @@ builder.Services.AddSingleton<IAuthorizationHandler, AdminOrOwnerAuthorizationHa
 builder.Services.AddGameSessionServices();
 builder.Services.AddLeaderboardServices();
 builder.Services.AddRealtimeServices();
+builder.Services.AddQuizPulseRateLimiting(builder.Configuration);
 
 builder.Services
     .AddOptions<CorsOptions>()
@@ -176,6 +177,7 @@ app.UseHttpsRedirection();
 app.UseCors(CorsOptions.PolicyName);
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 app.MapHub<QuizHub>(HubRoutes.QuizHubPath);
