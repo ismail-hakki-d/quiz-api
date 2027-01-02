@@ -1,9 +1,11 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using QuizPulse.Api.Authorization;
 using QuizPulse.Api.DTOs.Answers;
 using QuizPulse.Api.DTOs.Sessions;
+using QuizPulse.Api.Options;
 using QuizPulse.Api.Services.Answers;
 using QuizPulse.Api.Services.Sessions;
 using QuizPulse.Api.Validators.Sessions;
@@ -164,12 +166,14 @@ public sealed class SessionsController(
     /// Submits an answer for the active question in a game session and updates the player's score and accuracy transactionally.
     /// </summary>
     [HttpPost("{id:guid}/answers")]
+    [EnableRateLimiting(RateLimitingOptions.AnswerPolicy)]
     [ProducesResponseType<SubmitAnswerResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<SubmitAnswerResponse>> SubmitAnswer(
         Guid id,
         [FromBody] SubmitAnswerRequest request,

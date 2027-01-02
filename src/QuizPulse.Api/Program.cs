@@ -8,6 +8,7 @@ using QuizPulse.Api.Data;
 using QuizPulse.Api.Entities;
 using QuizPulse.Api.Entities.Enums;
 using QuizPulse.Api.Extensions;
+using QuizPulse.Api.Hubs;
 using QuizPulse.Api.Middleware;
 using QuizPulse.Api.OpenApi;
 using QuizPulse.Api.Options;
@@ -53,6 +54,10 @@ builder.Services
     .AddOptions<SeedOptions>()
     .BindConfiguration(SeedOptions.SectionName);
 
+builder.Services
+    .AddOptions<DeploymentOptions>()
+    .BindConfiguration(DeploymentOptions.SectionName);
+
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
     var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -90,28 +95,11 @@ builder.Services.AddSingleton<IAuthorizationHandler, AdminOrOwnerAuthorizationHa
 // Also scans and registers all FluentValidation validators in the QuizPulse.Api assembly.
 builder.Services.AddGameSessionServices();
 builder.Services.AddLeaderboardServices();
-
-builder.Services
-    .AddOptions<CorsOptions>()
-    .BindConfiguration(CorsOptions.SectionName);
-
-var corsOptions = builder.Configuration
-    .GetSection(CorsOptions.SectionName)
-    .Get<CorsOptions>() ?? new CorsOptions();
-
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy(CorsOptions.PolicyName, policy =>
-    {
-        if (corsOptions.AllowedOrigins.Length > 0)
-        {
-            policy.WithOrigins(corsOptions.AllowedOrigins)
-                .AllowAnyHeader()
-                .AllowAnyMethod()
-                .AllowCredentials();
-        }
-    });
-});
+builder.Services.AddRealtimeServices();
+builder.Services.AddQuizPulseRateLimiting(builder.Configuration);
+builder.Services.AddQuizPulseCors(builder.Configuration, builder.Environment);
+builder.Services.AddQuizPulseProxyAndTransportSecurity();
+builder.Services.AddQuizPulseHealthChecks();
 
 builder.Services.AddProblemDetails(options =>
 {
@@ -133,6 +121,17 @@ builder.Services.AddOpenApi("v1", options =>
 
 var app = builder.Build();
 
+var deploymentOptions = app.Configuration
+    .GetSection(DeploymentOptions.SectionName)
+    .Get<DeploymentOptions>() ?? new DeploymentOptions();
+
+if (deploymentOptions.AutoMigrate)
+{
+    using var migrateScope = app.Services.CreateScope();
+    var dbContext = migrateScope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await dbContext.Database.MigrateAsync();
+}
+
 var seedOnStartup = app.Configuration.GetValue<bool>($"{SeedOptions.SectionName}:{nameof(SeedOptions.Enabled)}");
 var runSeedCommand = args.Contains("--seed", StringComparer.OrdinalIgnoreCase);
 if (seedOnStartup || runSeedCommand)
@@ -147,9 +146,10 @@ if (seedOnStartup || runSeedCommand)
     }
 }
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || deploymentOptions.OpenApiEnabled)
 {
     app.MapOpenApi();
     app.MapScalarApiReference(options =>
@@ -165,7 +165,8 @@ if (app.Environment.IsDevelopment())
             });
     });
 }
-else
+
+if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
 }
@@ -174,7 +175,10 @@ app.UseHttpsRedirection();
 app.UseCors(CorsOptions.PolicyName);
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
+app.MapQuizPulseHealthEndpoints();
 app.MapControllers();
+app.MapHub<QuizHub>(HubRoutes.QuizHubPath);
 
 app.Run();

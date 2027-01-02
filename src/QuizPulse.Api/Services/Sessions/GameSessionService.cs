@@ -6,6 +6,7 @@ using QuizPulse.Api.Entities;
 using QuizPulse.Api.Entities.Enums;
 using QuizPulse.Api.Exceptions;
 using QuizPulse.Api.Services.Leaderboard;
+using QuizPulse.Api.Services.Realtime;
 
 namespace QuizPulse.Api.Services.Sessions;
 
@@ -13,6 +14,8 @@ public sealed class GameSessionService(
     AppDbContext dbContext,
     IJoinCodeGenerator joinCodeGenerator,
     ILeaderboardCache leaderboardCache,
+    ILeaderboardService leaderboardService,
+    IQuizRealtimeNotifier realtimeNotifier,
     ILogger<GameSessionService> logger) : IGameSessionService
 {
     private const int MaxJoinCodeAttempts = 10;
@@ -217,13 +220,20 @@ public sealed class GameSessionService(
             participant.Id);
 
         // Build response directly from already-loaded user fields instead of attaching a detached User entity.
-        return new SessionParticipantResponse(
+        var participantResponse = new SessionParticipantResponse(
             Id: participant.Id,
             UserId: user.Id,
             Username: user.Username,
             TotalScore: participant.TotalScore,
             CorrectCount: participant.CorrectCount,
             JoinedAt: participant.JoinedAt);
+
+        await realtimeNotifier.NotifyParticipantJoinedAsync(
+            normalizedCode,
+            participantResponse,
+            cancellationToken);
+
+        return participantResponse;
     }
 
     public async Task<IReadOnlyList<SessionParticipantResponse>> GetParticipantsAsync(
@@ -357,12 +367,22 @@ public sealed class GameSessionService(
             session.CurrentQuestionIdx,
             actor.Id);
 
-        return GameSessionMapper.ToResponse(
+        var response = GameSessionMapper.ToResponse(
             session,
             session.Quiz.Title,
             session.Host.Username,
             orderedQuestions,
             session.Participants.ToArray());
+
+        await realtimeNotifier.NotifySessionUpdatedAsync(response, cancellationToken);
+
+        if (session.Status == SessionStatus.Finished)
+        {
+            var finalScoreboard = await leaderboardService.GetSessionScoreboardAsync(session.Id, cancellationToken);
+            await realtimeNotifier.NotifySessionFinishedAsync(session.JoinCode, finalScoreboard, cancellationToken);
+        }
+
+        return response;
     }
 
     private IQueryable<GameSession> BuildSessionReadQuery() =>
